@@ -1,15 +1,14 @@
-# Personal collection data
-collection.json
+# Virtual environment
+.venv/
 
 # Python cache files
 __pycache__/
 *.pyc
 
-# Virtual environments
-.venv/
-venv/
+# Personal collection data
+collection.json
 
-# Environment variables and API secrets
+# Environment variables and secrets
 .env
 
 # macOS system files
