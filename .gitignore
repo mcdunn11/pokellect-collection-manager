@@ -13,3 +13,6 @@ collection.json
 
 # macOS system files
 .DS_Store
+
+# migrated legacy collection
+collection_v2.json

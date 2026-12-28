@@ -1,93 +1,106 @@
 import json #Imports the json module to allow collection data to be saved and loaded
+from pokeapi import get_pokemon
 
+#Attempts to load a saved Pokémon collection, or creates a new one if none exist
 try:
-    with open("collection.json", "r") as file:
-        dex = json.load(file) #Loads the collection.json file so that previously saved Pokémon can be accessed
+    with open("collection_v2.json", 'r') as file:
+        dex = json.load(file)
 except FileNotFoundError:
-    dex = [ #Creates a new dex if no collection.json file is found
+    dex = [
     ]
 
-def save_collection(dex): # Saves the collection to a JSON file
-    with open("collection.json", "w") as file:
+def save_collection(dex):
+    with open('collection_v2.json', 'w') as file:
         json.dump(dex, file, indent=4)
 
 def add_mon(dex): # Function to add a Pokémon to the collection
-    name = input("Enter Pokémon name: ")
+    mon_name = input("Enter Pokémon name or Pokédex ID: ").lstrip('0')
+    return_pokemon = get_pokemon(mon_name)
+    if return_pokemon is None:
+        return
     for mon in dex: #Iterates through the list of dictionaries to check if the Pokémon is already in the collection
-            if mon['name'].lower() == name.lower():
-                return print(f"{name} is already in your collection.")
-    pokemon_type = input("Enter Pokémon type: ")
-    pokedex_id = input("Enter Pokédex ID: ")
-    shiny = input("Is the Pokémon shiny? (yes/no): ")
-    if shiny.lower() == 'yes':
-        shiny = True
+        if mon['mon_id'] == return_pokemon['mon_id']:
+            return print(f"{mon['mon_name']} is already in your collection.")
+            
+    shiny_status = input("Is it shiny? (yes/no): ")
+    if shiny_status.lower() == 'yes':
+        shiny_status = True
     else:
-        shiny = False
+        shiny_status = False
+    return_pokemon['shiny_status'] = shiny_status
 
-    pokemon = { #Creates a new dictionary containing the name, type, Pokédex ID number, and shiny status of the Pokémon collected
-        'name': name,
-        'type': pokemon_type,
-        'id': pokedex_id,
-        'shiny': shiny
-    }
-    dex.append(pokemon)
+    dex.append(return_pokemon)
+    print(f'{return_pokemon['mon_name']} has been added to your collection.')
     save_collection(dex)
 
 def remove_mon(dex): # Function to remove a Pokémon from the collection
-    name = input("Enter the name or ID of the Pokémon to remove: ")
+    mon_name = input("Enter the name or ID of the Pokémon to remove: ")
+
+    #Attempts to convert input to an int in case the user inputs a Pokédex ID. This prevents having to
+    #write a whole 'elif' statement.
+    try:
+        mon_name = int(mon_name)
+    except ValueError:
+        pass
     found = False
     for mon in dex:
-        if mon['name'].lower() == name.lower() or mon['id'] == name:
+        if mon['mon_name'].lower() == str(mon_name).lower() or mon['mon_id'] == mon_name:
             found = True
             dex.remove(mon)
             save_collection(dex)
-            print(f"{name} has been removed from your collection.")
+            print(f"{mon['mon_name']} has been removed from your collection.")
     if not found:
-        print(f'{name} not found in your collection.')
+        print(f'{mon_name} not found in your collection.')
 
 def search_collection(dex): #Allows the user to search for a Pokémon in their collection by name
     found = False
-    search = input("Search initiated. Would you like to search by name, type, ID, or shiny status? ")
-    if search.lower() == 'name':
-        name = input("Enter Pokémon name: ")
+    search_option = input("Search initiated. Would you like to search by name, type, ID, or shiny status? ")
+    if search_option.lower() == 'name':
+        mon_name = input("Enter Pokémon name: ")
         for mon in dex:
-            if mon['name'].lower() == name.lower():
+            if mon['mon_name'].lower() == mon_name.lower():
                 found = True
-                print(f'{name} Status: Registered')
-                print(f"{mon['name']} is a {mon['type']} type Pokémon. Pokédex ID: {mon['id']}.")
-                if mon['shiny']:
+                print(f"{mon['mon_id']} {mon['mon_name']}: {', '.join(mon['mon_types']).upper()}  shiny: {mon['shiny_status']}")
+                print(f'{mon_name} Status: Registered')
+                if mon['shiny_status']:
                     print("\nIt's a shiny Pokémon!")
         if not found:
-            print(f"{name} not found in your collection.")
-    elif search.lower() == 'type':
-        pokemon_type = input("Enter Pokémon type:")
+            print(f"{mon_name} not found in your collection.")
+
+    elif search_option.lower() == 'type':
+        mon_type = input("Enter Pokémon type:").strip().lower()
         for mon in dex:
-            if mon['type'].lower() == pokemon_type.lower():
+            if mon_type in mon['mon_types']:
                 found = True
-                print(f"{mon['name']} is a {mon['type']} type Pokémon. Pokédex ID: {mon['id']}.")
-                if mon['shiny']:
-                    print("\nIt's a shiny Pokémon!")
+                print(f"{mon['mon_id']} {mon['mon_name']}: {', '.join(mon['mon_types']).upper()}    shiny: {mon['shiny_status']}")
         if not found:
-            print(f"No Pokémon of type {pokemon_type} found in your collection.")
-    elif search.lower() == 'id':
-        id = input("Enter Pokédex ID: ")
+            print(f"No Pokémon of type {mon_type.upper()} found in your collection.")
+
+    elif search_option.lower() == 'id':
+        mon_id = int(input("Enter Pokédex ID: "))
         for mon in dex:
-            if mon['id'] == id:
+            if mon['mon_id'] == mon_id:
                 found = True
-                print(f"{mon['name']} is a {mon['type']} type Pokémon. Pokédex ID: {mon['id']}.")
-                if mon['shiny']:
-                    print("\nIt's a shiny Pokémon!")
+                print(f"{mon['mon_id']} {mon['mon_name']}: {', '.join(mon['mon_types']).upper()}     shiny: {mon['shiny_status']}")
         if not found:
-            print(f"No Pokémon with ID {id} found in your collection.")
-    elif search.lower() == 'shiny':
-        shiny = input("Are you looking for shiny Pokémon? (yes/no): ")
-        if shiny.lower() == 'yes':
+            print(f"No Pokémon with ID {mon_id} found in your collection.")
+
+    elif search_option.lower() == 'shiny':
+        shiny_option = input("Filter by shiny or nonshiny? ")
+        if shiny_option.lower() == 'shiny':
             for mon in dex:
-                if mon['shiny']:
+                if mon['shiny_status']:
                     found = True
-                    print(f"{mon['name']} is a shiny {mon['type']} type Pokémon. Pokédex ID: {mon['id']}.")
+                    print(f"{mon['mon_id']} {mon['mon_name']}: {', '.join(mon['mon_types']).upper()}")
             if not found:
                 print("No shiny Pokémon found in your collection.")
+        elif shiny_option.lower() == 'nonshiny':
+            for mon in dex:
+                if not mon['shiny_status']:
+                    found = True
+                    print(f"{mon['mon_id']} {mon['mon_name']}: {', '.join(mon['mon_types']).upper()}")
+            if not found:
+                print("No nonshiny Pokémon found in your collection.")
 
 def view_collection(dex): # Function to view the entire Pokémon collection
     if not dex:
@@ -95,13 +108,13 @@ def view_collection(dex): # Function to view the entire Pokémon collection
     else:
         print("Your Pokémon Collection:")
         for mon in dex:
-            shiny_status = "Shiny" if mon['shiny'] else "Not Shiny"
-            print(f"{mon['name']} - Type: {mon['type']}, ID: {mon['id']}, Status: {shiny_status}")
+            shiny_status = "Shiny" if mon['shiny_status'] else "Not Shiny"
+            print(f"{mon['mon_id']} {mon['mon_name']}: {', '.join(mon['mon_types']).upper()}     shiny: {mon['shiny_status']}")
         
 
 options = ['1) Add Pokémon','2) Remove Pokémon','3) Search Collection','4) View Collection','5) Exit']
 
-print("=== POKÉMON COLLECTION MANAGER ===")
+print("=== POKÉLLECT COLLECTION MANAGER ===")
 keep_running = True
 while keep_running:
     for option in options:

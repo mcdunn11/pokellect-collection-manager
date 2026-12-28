@@ -12,7 +12,7 @@ def get_pokemon(mon_name):
               height (m), weight (kg), and types.
         None: If retrieval fails or input is invalid.
     """
-    request_pokemon = mon_name.strip()
+    request_pokemon = mon_name.strip().lstrip('0')
     if not request_pokemon: #i.e. If the user enters nothing
         print("Please enter the name of a Pokémon.")
     else:
